@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:sans-serif;background:#f3e9d7;color:#3e2723;height:100vh;display:flex;flex-direction:column}
+header{position:sticky;top:0;background:#5d4037;color:#ffd54f;padding:8px 10px;display:flex;align-items:center;gap:8px}
+#title{flex:1;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{background:#d32f2f;color:#fff;font-size:11px;padding:3px 6px;border-radius:4px;white-space:nowrap}
+button{background:#ffd54f;color:#3e2723;border:0;border-radius:6px;padding:8px 12px;font-size:15px}
+button:disabled{opacity:.4}
+main{flex:1;overflow:auto;text-align:center}
+#page{width:100%;display:none}
+#msg{padding:60px 20px;line-height:1.8}
+footer{background:#5d4037;color:#ffd54f;padding:8px;display:none}
+#slider{width:100%}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <div id="title">আমার পাঠাগার</div>
+  <span class="badge">© A.M.MORSHED</span>
+  <button onclick="Android.pick()">📂 বই খুলুন</button>
+</header>
+<main id="view">
+  <div id="msg">"📂 বই খুলুন" চেপে ফোনে থাকা পিডিএফ বেছে নিন।</div>
+  <img id="page" alt="">
+</main>
+<footer id="bar">
+  <input id="slider" type="range" min="1" value="1">
+  <div class="row">
+    <button id="prev">◀ আগের</button>
+    <span id="count"></span>
+    <button id="next">পরের ▶</button>
+  </div>
+</footer>
+<script>
+function $(id){return document.getElementById(id)}
+var total=0, cur=0, zoom=false, lastTap=0, sx=0, sy=0;
+function bn(n){return String(n).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d]})}
+function label(n){$('count').textContent=bn(n+1)+' / '+bn(total)}
+function go(n){
+  if(n<0||n>=total)return;
+  cur=n; label(n); $('slider').value=n+1;
+  $('prev').disabled=n===0; $('next').disabled=n===total-1;
+  Android.render(n);
+}
+function onOpen(name,count,page){
+  total=count; $('title').textContent=name; $('slider').max=count;
+  $('bar').style.display='block';
+  go(Math.min(page,count-1));
+}
+function onPage(n,data){
+  if(n!==cur)return;
+  $('msg').style.display='none';
+  $('page').src=data; $('page').style.display='block';
+  $('view').scrollTop=0;
+}
+function onError(t){$('page').style.display='none';$('msg').textContent=t;$('msg').style.display='block'}
+$('prev').onclick=function(){go(cur-1)};
+$('next').onclick=function(){go(cur+1)};
+$('slider').oninput=function(){label(this.value-1)};
+$('slider').onchange=function(){go(this.value-1)};
+$('page').onclick=function(){
+  var t=Date.now();
+  if(t-lastTap<300){zoom=!zoom;this.style.width=zoom?'220%':'100%';lastTap=0}
+  else lastTap=t;
+};
+$('view').addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY});
+$('view').addEventListener('touchend',function(e){
+  if(zoom||!total)return;
+  var dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)go(dx<0?cur+1:cur-1);
+});
+window.onload=function(){Android.ready()};
+</script>
+</body>
+</html>
